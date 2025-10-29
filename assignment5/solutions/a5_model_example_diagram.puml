@@ -1,0 +1,218 @@
+@startuml "Assignment 5 - Question 1 - Example Solution"
+
+class Course <<Entity>> {
+	id : CourseID
+	code : CourseCode
+	name : String
+	staff : Collection<UserID>
+  proposalAssignedRoles : Collection<ProposalAssignableRoleDescription>
+	courseStaffAssignedRoles : Collection<CourseStaffAssignableRoleDescription>
+
+	{static} create(code, name): Course
+  addStaff(userId): boolean
+	removeStaff(userId): boolean
+	addProposalAssignableRole(...): boolean
+	removeProposalAssignableRole(...): boolean
+	addCourseStaffAssignableRole(...): boolean
+	removeProposalAssignableRole(...): boolean
+}
+note "See STAFF" as NC1
+NC1 .. Course
+
+class CourseCode <<ValueObject>> {
+	code : String
+}
+class CourseID <<ValueObject>>
+' ----------------------------------------------
+' Workflow 1 - Roles
+class ProposalAssignableRoleDescription <<Entity>> {
+	id: ProposalAssignableRoleDescriptionID
+	name: String
+	description: String
+
+	{static} create(...): ProposalAssignableRoleDescription
+	update(name, description): void
+}
+class CourseStaffAssignableRoleDescription <<Entity>> { 
+	id: CourseStaffAssignableRoleDescriptionID
+	name: String
+	description: String
+
+  {static} create(...): CourseStaffAssignableRoleDescription
+	update(name, description): void
+}
+class CourseStaffAssignableRoleDescriptionID <<ValueObject>>
+class ProposalAssignableRoleDescriptionID <<ValueObject>>
+note "See ROLES" as NR1
+NR1 .. ProposalAssignableRoleDescription
+NR1 .. CourseStaffAssignableRoleDescription
+
+Course --- CourseID
+Course --- CourseCode
+Course --- ProposalAssignableRoleDescription
+Course --- CourseStaffAssignableRoleDescription
+ProposalAssignableRoleDescription --- ProposalAssignableRoleDescriptionID
+CourseStaffAssignableRoleDescription --- CourseStaffAssignableRoleDescriptionID
+
+class User <<Entity>> {
+	...
+}
+note "See USER" as NU1
+NU1 .. User
+
+class Project <<Entity>> {
+	id : ProjectID
+	versions : Collection<ProposalVersion>
+	organisation : OrganisationID
+
+  {static} create(...): Project
+	update(...): void
+	updateContact(...): void
+	approve(message: String): void
+	reject(message: String): void
+	requestChanges(message: String): void
+}
+class ProposalVersion <<Entity>> {
+	id : ProposalVersionID
+	name : String
+	description : String
+	projectAbstract : String
+	nda : boolean
+	status : ProposalStatus
+	contactPerson : UserID
+	createdAt : DateTime
+	assignedRoles : Collection<ProposalAssignedRole>
+
+  {static} create(...): ProposalVersion
+	approve(message: String): void
+	reject(message: String): void
+	requestChanges(message: String): void
+}
+enum ProposalStatus <<ValueObject>> {
+	APPROVED
+	REJECTED
+	CHANGES_REQUESTED
+}
+class ProposalAssignedRole <<ValueObject>> {
+	user : UserID
+	pard : ProposalAssignableRoleDescriptionID
+}
+class ProjectID <<ValueObject>>
+class ProposalVersionID <<ValueObject>>
+Project --- ProposalVersion
+Project --- ProjectID
+ProposalVersion --- ProposalVersionID
+ProposalVersion --- ProposalStatus
+ProposalVersion --- ProposalAssignedRole
+
+class PublishedProject <<Entity>> {
+	id : PublishedProjectID
+	project : ProjectID
+	name : String
+	description : String
+	projectAbstract : String
+	nda : boolean
+	contactPerson : UserID
+	assignedStudents : Collection<UserID>
+	assignedGroups : Collection<GroupID>
+	
+	{static} createFrom(project: ProjectID): PublishedProject
+	updateFromProject(): void
+	makeUnavailable(): void
+	assignStudent(user): boolean
+	unassignStudent(user): boolean
+	createGroup(members): boolean
+	removeGroup(members): boolean
+}
+class PublishedProjectID <<ValueObject>>
+note "See PROJECT" as NP1
+NP1 .. Project
+NP1 .. PublishedProject
+
+PublishedProject --- PublishedProjectID
+
+class AssignedGroup <<Entity>> {
+	id : AssignedGroupID
+	members : Set<UserID>
+
+	addMember(user: UserID): boolean
+	removeMember(user: UserID): boolean
+}
+class AssignedGroupID <<ValueObject>>
+note "See MEMBERSHIP" as NG1
+NG1 .. AssignedGroup
+
+AssignedGroup --- AssignedGroupID
+PublishedProject --- AssignedGroup
+
+
+class Organisation <<Entity>> {
+	...
+}
+note "See ORGANISATION" as NOrg1
+NOrg1 .. Organisation
+
+class PreferenceProfile <<Entity>> {
+	id: PreferenceProfileID
+	friends: Set<UserID>
+	preferences: Collection<ProjectPreference>
+
+  {static} create(...): PreferenceProfile
+	addFriend(friend: UserID): boolean
+	removeFriend(friend: UserID): boolean
+	indicateProjectPreferences(projectPreferences: Collection<ProjectPreference>): void
+}
+class Rank <<ValueObject>> {
+	rank: int
+}
+class ProjectPreference <<ValueObject>> {
+	project: PublishedProjectID
+	rank : Rank
+}
+class PreferenceProfileID <<ValueObject>> {
+	userId: UserID
+	courseId: CourseID
+}
+
+PreferenceProfile --- PreferenceProfileID
+PreferenceProfile --- ProjectPreference
+ProjectPreference --- Rank
+
+note "See PreferenceProfileID" as NPP1
+NPP1 .. PreferenceProfileID
+
+package Services {
+class AllocationCreationService <<Service>> {
+	computeAndApplyAllocation(course, preferenceProfiles): void
+}
+
+class AllocationExportService <<Service>> {
+	createBrightspaceExport(course): File
+}
+note "See ALLOCATION" as NA1
+NA1 .. AllocationCreationService
+NA1 .. AllocationExportService
+
+class NotificationService <<Service>> {
+	informContactPersonOfProjectRequestedChanges(contactPerson, project): void
+	informContactPersonOfProjectStatusUpdate(contactPerson, project): void
+}
+}
+
+' NOTE: If we need to be able to manipulate allocations separate from each other in Project Forum, then we need to model them separately from
+'       the currently active allocation. You would likely make changes to projects and groups or model allocations with their own separate project and group entities.
+'
+'class Allocation <<Entity>> {
+'	course : CourseID
+'	projects : Collection<AllocationProject>
+'}
+'class AllocationProject <<Entity>> {
+'	id : PublishedProjectID
+'	groups : Collection<AllocationGroup>
+'}
+'class AllocationGroup <<Entity>> {
+'	members : Set<UserID>
+'}
+
+@enduml
+
