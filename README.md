@@ -1,4 +1,7 @@
 # cse2115-sem-2025
+> **Archived repository**  
+> Personal archive of my TU Delft CSE2115 coursework. This repo is not maintained and is kept for reference only.
+
 TU Delft CSE2115 Software Engineering Methods — lab assignments 
 
 # Structure
